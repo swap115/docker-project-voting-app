@@ -1,0 +1,98 @@
+
+services:
+  vote:
+    image: swap115/docker-project-voting-app-vote:latest
+    depends_on:
+      - redis
+    healthcheck: 
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 128M
+    ports:
+      - "8087:80"
+    networks:
+      - front-tier
+      - back-tier
+
+  result:
+    image: swap115/docker-project-voting-app-result:latest
+    depends_on:
+      - db
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 128M        
+    ports:
+      - "8088:80"
+    networks:
+      - front-tier
+      - back-tier
+
+  worker:
+    image: swap115/docker-project-voting-app-worker:latest
+    depends_on:
+      - redis
+      - db
+    deploy:
+      mode: replicated
+      replicas: 2
+      resources:
+        limits:
+          memory: 128M        
+    networks:
+      - back-tier
+
+  redis:
+    image: redis:alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5    
+    networks:
+      - back-tier
+
+  db:
+    image: postgres:9.4
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5  
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+    volumes:
+      - db-data:/var/lib/postgresql/data      
+    networks:
+      - back-tier
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    restart: always
+    ports:
+      - "8089:9000"
+      - "9000:9000"
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+volumes:
+  db-data:
+  portainer_data:
+
+networks:
+  front-tier:
+  back-tier:

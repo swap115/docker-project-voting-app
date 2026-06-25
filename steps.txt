@@ -1,0 +1,84 @@
+1)## Below is the structure of this code. Copy these files to a new directory.
+.
+├── README.md
+├── architecture.excalidraw.png
+├── docker-compose.yml
+├── docker-stack.yml
+├── result
+│   ├── Dockerfile
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── server.js
+│   └── views
+│       ├── angular.min.js
+│       ├── app.js
+│       ├── index.html
+│       ├── socket.io.js
+│       └── stylesheets
+│           └── style.css
+├── steps.txt
+├── vote
+│   ├── Dockerfile
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── static
+│   │   └── stylesheets
+│   │       └── style.css
+│   └── templates
+│       └── index.html
+└── worker
+    ├── Dockerfile
+    ├── Program.cs
+    └── Worker.csproj
+
+
+Build Local image => Tag it to match target dockerhub/AWS ECR Repo format => Push this newly tagged image => Use this pushed image in target environment
+
+
+2) From the outside path run below commands to build dockerimages for individual components. For Redis and Postgresql we will use standard images.
+
+docker build -t vote:latest ./vote/   
+docker build -t worker:latest ./worker/
+docker build -t result:latest ./result/
+
+3) Deploy the docker-compose-local.yml file from current path. This will use the recently created images in previous steps. db and redis images it will pull from public dockerhub repo. You can change the ports for VOTE and RESULT applications based on your needs.
+
+docker compose -f docker-compose-local.yml up -d  
+
+Make sure all containers are up ( docker ps -a) and access the vote and result applications on browse @ <<PUBLIC-IP>>:8081 and <<PUBLIC-IP>>:8082 respectively.
+
+Note : If you have initialized a docker swarm cluster already you can deploy a stack file using below command : 
+docker stack deploy -c docker-stack-local.yml voting-app  ( It will again use locally created images)
+
+Note : Access the vote and result applications on browse @ <<PUBLIC-IP>>:80 and <<PUBLIC-IP>>:8080 respectively. Use incognito mode for <<PUBLIC-IP>>:80 if you are still seeing Hello World page.
+
+
+
+
+4) Once testing is done, we usually tag our newly built images to a remote Container Repo format and then upload/push these newly tagged images. Update the image URI in the compose and stack file and you can then re-deploy these using below compose/stack yml files.
+
+docker compose -f docker-compose.yml up -d 
+docker stack deploy -c voting-app docker-compose.yml
+
+
+a) If you want to keep all component of a service in 1 remote repo "saurabhnegi2306/demo-voting-app". This is what we saw in class demo. This i HAVE NOT used in the compose and stack file. Replace the target repo:tag name with your specific account.
+
+docker tag vote:latest saurabhnegi2306/demo-voting-app:vote-latest
+docker push saurabhnegi2306/demo-voting-app:vote-latest
+
+docker tag  worker:latest saurabhnegi2306/demo-voting-app:worker-latest
+docker push saurabhnegi2306/demo-voting-app:worker-latest
+
+docker tag result:latest saurabhnegi2306/demo-voting-app:result-latest
+docker push saurabhnegi2306/demo-voting-app:result-latest
+
+b) Or ideally you should create 1 repo per application : saurabhnegi2306/demo-voting-app-vote , saurabhnegi2306/demo-voting-app-worker & saurabhnegi2306/demo-voting-app-result. This i have used in the compose and stack file.  Replace the target repo:tag name with your specific account.
+
+docker tag vote:latest saurabhnegi2306/demo-voting-app-vote:latest
+docker push saurabhnegi2306/demo-voting-app-vote:latest
+
+docker tag  worker:latest saurabhnegi2306/demo-voting-app-worker:latest
+docker push saurabhnegi2306/demo-voting-app-worker:latest
+
+docker tag result:latest saurabhnegi2306/demo-voting-app-result:latest
+docker push saurabhnegi2306/demo-voting-app-result:latest
